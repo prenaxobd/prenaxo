@@ -8,6 +8,7 @@ import ProductRail from '@/components/home/ProductRail';
 import ReviewRail from '@/components/home/ReviewRail';
 import HomeScrollReveal from '@/components/home/HomeScrollReveal';
 import { filterParentCategoryHomepageSections } from '@/lib/homepage-category-sections';
+import { getCategoryUrl } from '@/lib/category-navigation';
 
 import {
   SITE_NAME,
@@ -204,7 +205,7 @@ export default async function Home() {
           categoryId: category.id,
           title: category.name,
           eyebrow: 'Explore the collection',
-          href: `/category/${category.slug}`,
+          href: getCategoryUrl(category.slug),
         })),
         {
           id: 'new-arrivals',
@@ -268,7 +269,7 @@ export default async function Home() {
                     section.href ||
                     (
                       section.type === 'CATEGORY'
-                        ? `/category/${section.category?.slug || ''}`
+                        ? getCategoryUrl(section.category?.slug || '')
                         : '/shop'
                     )
                   }

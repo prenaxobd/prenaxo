@@ -570,6 +570,46 @@
   font-size: 9px;
 }
 
+.urlInputRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.urlInput {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 9px;
+  border: 1px solid #dce4ec;
+  border-radius: 6px;
+  color: #344256;
+  font-size: 11px;
+}
+
+.urlInput:focus {
+  border-color: #07965a;
+  outline: 2px solid rgba(7, 150, 90, .12);
+}
+
+.addUrlButton {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  background: #07965a;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.addUrlButton:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
 /* =========================================================
    GALLERY
 ========================================================= */

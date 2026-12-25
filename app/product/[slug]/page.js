@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 
 import { getProduct } from '@/lib/products';
+import { getCategoryUrl } from '@/lib/category-navigation';
 
 import ProductReviews from '@/components/product/ProductReviews';
 import ProductGallery from '@/components/product/ProductGallery';
@@ -411,7 +412,7 @@ function ProductStructuredData({
 
                       item:
                         absoluteUrl(
-                          `/category/${product.category.slug}`
+                          getCategoryUrl(product.category.slug)
                         ),
                     },
                   ]
@@ -633,7 +634,7 @@ export default async function ProductPage({
               <ChevronRight size={14} />
 
               <Link
-                href={`/category/${product.category.slug}`}
+                href={getCategoryUrl(product.category.slug)}
               >
                 {product.category.name}
               </Link>

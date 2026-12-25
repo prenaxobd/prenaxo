@@ -6,7 +6,7 @@ import ProductCard from '@/components/ProductCard';
 import ShopBrowser from '@/components/shop/ShopBrowser';
 import { getPublicCategoryBrands, getPublicCategories, getPublicCategory, getPublicCategoryPage, getPublicPriceBounds } from '@/lib/public-data';
 import { getShopProducts } from '@/lib/products';
-import { getCategoryCollectionUrl } from '@/lib/category-navigation';
+import { getCategoryCollectionUrl, getCategoryUrl } from '@/lib/category-navigation';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import styles from './category.module.css';
 
@@ -82,7 +82,7 @@ export async function generateMetadata({
 
   const canonical = getCanonical(
     category.seo?.canonicalUrl,
-    `/category/${category.slug.trim()}`
+    getCategoryUrl(category.slug)
   );
 
 
@@ -233,7 +233,7 @@ export async function CategoryPage({
 
   const categoryUrl =
     absoluteUrl(
-      `/category/${category.slug.trim()}`
+      getCategoryUrl(category.slug)
     );
 
 
@@ -298,7 +298,7 @@ export async function CategoryPage({
       })),
       priceBounds,
       pageTitle: shopPageTitle.trim(),
-      basePath: `/category/${normalizedCategorySlug}`,
+      basePath: getCategoryUrl(category.slug),
       prettySubcategoryUrls: false,
       clientFiltering: true,
       lockedCategory: category.slug,
@@ -488,7 +488,7 @@ export async function CategoryPage({
                 <h3>Subcategories</h3>
                 <Link
                   className={!category.selectedSubcategory ? styles.selectedSubcategory : ''}
-                  href={`/category/${category.slug}`}
+                  href={getCategoryUrl(category.slug)}
                   aria-current={!category.selectedSubcategory ? 'page' : undefined}
                 >
                   All {category.name}
@@ -497,7 +497,7 @@ export async function CategoryPage({
                   <Link
                     key={subcategory.id}
                     className={category.selectedSubcategory === subcategory.slug ? styles.selectedSubcategory : ''}
-                    href={`/category/${category.slug}?subcategory=${encodeURIComponent(subcategory.slug)}`}
+                    href={`${getCategoryUrl(category.slug)}?subcategory=${encodeURIComponent(subcategory.slug)}`}
                     aria-current={category.selectedSubcategory === subcategory.slug ? 'page' : undefined}
                   >
                     {subcategory.name}
@@ -526,9 +526,9 @@ export async function CategoryPage({
           </div>
 
           {totalPages > 1 && <nav className={styles.pagination} aria-label="Category pagination">
-            {page > 1 ? <a href={`/category/${category.slug}?${new URLSearchParams({ ...(subcategorySlug ? { subcategory: subcategorySlug } : {}), page: String(page - 1) })}`} aria-label="Previous page"><ChevronLeft size={15} /></a> : <span className={styles.disabled}><ChevronLeft size={15} /></span>}
-            {Array.from({ length: totalPages }, (_, index) => index + 1).map((number) => number === page ? <span className={styles.active} key={number}>{number}</span> : <a href={`/category/${category.slug}?${new URLSearchParams({ ...(subcategorySlug ? { subcategory: subcategorySlug } : {}), page: String(number) })}`} key={number}>{number}</a>)}
-            {page < totalPages ? <a href={`/category/${category.slug}?${new URLSearchParams({ ...(subcategorySlug ? { subcategory: subcategorySlug } : {}), page: String(page + 1) })}`} aria-label="Next page"><ChevronRight size={15} /></a> : <span className={styles.disabled}><ChevronRight size={15} /></span>}
+            {page > 1 ? <a href={`${getCategoryUrl(category.slug)}?${new URLSearchParams({ ...(subcategorySlug ? { subcategory: subcategorySlug } : {}), page: String(page - 1) })}`} aria-label="Previous page"><ChevronLeft size={15} /></a> : <span className={styles.disabled}><ChevronLeft size={15} /></span>}
+            {Array.from({ length: totalPages }, (_, index) => index + 1).map((number) => number === page ? <span className={styles.active} key={number}>{number}</span> : <a href={`${getCategoryUrl(category.slug)}?${new URLSearchParams({ ...(subcategorySlug ? { subcategory: subcategorySlug } : {}), page: String(number) })}`} key={number}>{number}</a>)}
+            {page < totalPages ? <a href={`${getCategoryUrl(category.slug)}?${new URLSearchParams({ ...(subcategorySlug ? { subcategory: subcategorySlug } : {}), page: String(page + 1) })}`} aria-label="Next page"><ChevronRight size={15} /></a> : <span className={styles.disabled}><ChevronRight size={15} /></span>}
           </nav>}
         </div>
       </main>

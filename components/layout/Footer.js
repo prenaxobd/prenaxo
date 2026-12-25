@@ -2,6 +2,7 @@ import OptimizedImage from '@/components/OptimizedImage';
 import Link from 'next/link';
 import { DEFAULT_CONTACT_EMAIL, getSiteSettings, normalizeSiteSettings } from '@/lib/seo';
 import { prisma } from '@/lib/prisma';
+import { getCategoryUrl } from '@/lib/category-navigation';
 
 async function getTrustedPurposeMessage() {
   return "Trusted by thousands of customers across Bangladesh";
@@ -96,7 +97,7 @@ export default async function Footer() {
                 <>
                   {categories.slice(0, 3).map((cat) => (
                     <li key={cat.slug}>
-                      <Link href={`/category/${cat.slug}`}>
+                      <Link href={getCategoryUrl(cat.slug)}>
                         {cat.name}
                       </Link>
                     </li>

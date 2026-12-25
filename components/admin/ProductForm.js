@@ -231,6 +231,7 @@ export default function ProductForm({
   const [error, setError] =
     useState('');
 
+  const [imageUrl, setImageUrl] = useState('');
   const [comboSearch, setComboSearch] = useState('');
   const [comboResults, setComboResults] = useState([]);
   const discountPercentage = form.regularPrice !== '' && form.salePrice !== '' && Number(form.regularPrice) > Number(form.salePrice)
@@ -819,6 +820,42 @@ export default function ProductForm({
     }
 
     event.target.value = '';
+  }
+
+  function addImageUrl() {
+    const url = imageUrl.trim();
+    let parsedUrl;
+
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      setError('Enter a valid image URL.');
+      return;
+    }
+
+    if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+      setError('Image URLs must use HTTP or HTTPS.');
+      return;
+    }
+
+    if (form.images.length >= 8) {
+      setError('A product can have at most 8 images.');
+      return;
+    }
+
+    setError('');
+    setForm((current) => ({
+      ...current,
+      images: [
+        ...current.images,
+        {
+          url: parsedUrl.href,
+          alt: form.name || '',
+          sortOrder: current.images.length,
+        },
+      ],
+    }));
+    setImageUrl('');
   }
 
   /* =======================================================
@@ -1637,6 +1674,25 @@ export default function ProductForm({
                   }
                 />
               </label>
+
+              <div className={styles.urlInputRow}>
+                <input
+                  type="url"
+                  className={styles.urlInput}
+                  value={imageUrl}
+                  onChange={(event) => setImageUrl(event.target.value)}
+                  placeholder="Paste Cloudinary image URL..."
+                  aria-label="Product image URL"
+                />
+                <button
+                  type="button"
+                  className={styles.addUrlButton}
+                  onClick={addImageUrl}
+                  disabled={form.images.length >= 8}
+                >
+                  Add URL
+                </button>
+              </div>
 
               <div
                 className={

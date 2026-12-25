@@ -3,6 +3,7 @@ import OptimizedImage from '@/components/OptimizedImage';
 
 import Link from 'next/link';
 import CategoryNavigationLink from '@/components/layout/CategoryNavigationLink';
+import { getCategoryUrl } from '@/lib/category-navigation';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -174,7 +175,7 @@ export default function CategoryRail({ categories }) {
 
                 <CategoryNavigationLink
                   className="home-category-card"
-                  href={`/category/${category.slug}`}
+                  href={getCategoryUrl(category.slug)}
                 >
 
                   {category.image ? (

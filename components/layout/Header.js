@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { startTransition, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import CategoryNavigationLink from '@/components/layout/CategoryNavigationLink';
+import { getCategoryUrl } from '@/lib/category-navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faChevronDown,
@@ -645,7 +646,7 @@ export default function Header() {
   const searchCategories =
     results.categories.map((item) => ({
       ...item,
-      href: `/category/${item.slug}`,
+      href: getCategoryUrl(item.slug),
     }));
 
   const searchBrands =
@@ -1232,7 +1233,7 @@ export default function Header() {
                 {categoryLinks.map(
                   (category) => (
                     <CategoryNavigationLink
-                      href={`/category/${category.slug}`}
+                      href={getCategoryUrl(category.slug)}
                       key={category.id}
                       onClick={closePanels}
                     >
