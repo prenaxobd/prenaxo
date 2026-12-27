@@ -93,6 +93,7 @@ export function CartProvider({ children }) {
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const [synced, setSynced] = useState(false);
+  const authenticatedRef = useRef(false);
   const updateQueues = useRef(new Map());
   const updateVersions = useRef(new Map());
   const confirmedItems = useRef(new Map());
@@ -103,36 +104,69 @@ export function CartProvider({ children }) {
       setReady(true);
     });
 
-    fetch('/api/cart')
-      .then(async (response) => {
-        if (!response.ok) return;
+    Promise.all([
+      fetch('/api/auth/me', { cache: 'no-store' }),
+      fetch('/api/cart', { cache: 'no-store' }),
+    ])
+      .then(async ([authResponse, cartResponse]) => {
+        let authenticated = false;
+        try {
+          const authData = await authResponse.json();
+          authenticated = Boolean(authData?.user);
+        } catch {}
+        authenticatedRef.current = authenticated;
 
-        let serverCart = await response.json();
+        if (!cartResponse.ok) return;
+
+        let serverCart = await cartResponse.json();
         const latestLocal = localCart();
 
-        if (latestLocal.items.length) {
+        if (authenticated && latestLocal.items.length) {
           try {
-            await mergeGuestCart(latestLocal.items);
-            const refreshed = await fetch('/api/cart');
-            if (!refreshed.ok) throw new Error('Unable to refresh the merged cart.');
-            serverCart = await refreshed.json();
+            const additions = latestLocal.items
+              .map((localItem) => {
+                const serverItem = (serverCart.items || []).find((item) =>
+                  matchesCartItem(item, localItem)
+                );
+                const quantity = Math.max(
+                  0,
+                  Number(localItem.quantity || 0) - Number(serverItem?.quantity || 0)
+                );
+                return quantity > 0
+                  ? { ...localItem, quantity }
+                  : null;
+              })
+              .filter(Boolean);
+
+            if (additions.length) {
+              await mergeGuestCart(additions);
+              const refreshed = await fetch('/api/cart', { cache: 'no-store' });
+              if (!refreshed.ok) throw new Error('Unable to refresh the merged cart.');
+              serverCart = await refreshed.json();
+            }
             localStorage.removeItem('khatibazar-cart');
           } catch {
-              setCart((current) => ({
+            setCart((current) => ({
               ...current,
               items: mergeCartItems(localCart().items, current.items),
-              }));
+            }));
             return;
           }
         }
 
-          setCart((current) => ({
+        setCart((current) => ({
           ...serverCart,
-          items: mergeCartItems(current.items, serverCart.items || []),
-          }));
-        if ((serverCart?.items || []).length) localStorage.removeItem('khatibazar-cart');
+          items: authenticated
+            ? mergeCartItems(current.items, serverCart.items || [])
+            : latestLocal.items,
+        }));
+        if (authenticated && (serverCart?.items || []).length) {
+          localStorage.removeItem('khatibazar-cart');
+        }
       })
-      .catch(() => {})
+      .catch(() => {
+        authenticatedRef.current = false;
+      })
       .finally(() => {
         setReady(true);
         setSynced(true);
@@ -140,8 +174,21 @@ export function CartProvider({ children }) {
   }, []);
   useEffect(() => { if (ready && !cart.id) saveLocal(cart); }, [cart, ready]);
   useEffect(() => { const close = event => event.key === 'Escape' && setOpen(false); window.addEventListener('keydown', close); return () => window.removeEventListener('keydown', close); }, []);
+  async function ensureAuthenticated() {
+    if (authenticatedRef.current) return true;
+    try {
+      const response = await fetch('/api/auth/me', { cache: 'no-store' });
+      if (!response.ok) return false;
+      const data = await response.json();
+      authenticatedRef.current = Boolean(data?.user);
+      return authenticatedRef.current;
+    } catch {
+      return false;
+    }
+  }
   async function sync(action, payload) {
-    if (!cart.id) {
+    const authenticated = await ensureAuthenticated();
+    if (!authenticated) {
       setCart((currentCart) => {
         const items = [...currentCart.items];
         const index = items.findIndex(item => item.productId === payload.productId && (item.variantId || null) === (payload.variantId || null) && attributeSelectionKey(item.attributeValueIds) === attributeSelectionKey(payload.attributeValueIds));
@@ -188,8 +235,19 @@ export function CartProvider({ children }) {
     }
 
     if (response.ok) {
-      const updatedCart = await response.json();
-      if (action !== 'update') setCart(updatedCart);
+      if (action === 'update') {
+        const updatedCart = await response.json();
+        setCart(updatedCart);
+      } else {
+        const refreshed = await fetch('/api/cart', { cache: 'no-store' });
+        if (refreshed.ok) {
+          const updatedCart = await refreshed.json();
+          setCart(updatedCart);
+        } else {
+          const result = await response.json();
+          setCart((currentCart) => ({ ...currentCart, id: result.id || currentCart.id }));
+        }
+      }
     } else {
       const result = await response.json().catch(() => ({}));
       throw new Error(result.error || 'কার্ট আপডেট করা যায়নি।');
@@ -209,36 +267,16 @@ export function CartProvider({ children }) {
       return nextCart;
     });
 
-    if (!cart.id) {
-      const contentNames = [...new Set(additions
-        .map(({ product }) => product.name)
-        .filter(Boolean))];
-      trackMetaEvent('AddToCart', {
-        ...createMetaCommerceParameters(additions),
-        content_type: 'product',
-        ...(contentNames.length ? { content_name: contentNames.join(', ') } : {}),
-      });
-      return { ok: true };
-    }
-
     try {
-      const response = await fetch('/api/cart', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: additions.map(({ product, quantity }) => ({
-            productId: product.id,
-            variantId: product.variantId || null,
-            attributeValueIds: product.attributeValueIds || [],
-            quantity,
-          })),
-        }),
-      });
-      const data = await response.json();
+      for (const { product, quantity } of additions) {
+        await sync('add', {
+          productId: String(product.id),
+          variantId: product.variantId || null,
+          attributeValueIds: product.attributeValueIds || [],
+          quantity,
+        });
+      }
 
-      if (!response.ok) throw new Error(data.error || 'কার্ট আপডেট করা যায়নি।');
-
-      setCart((currentCart) => ({ ...currentCart, id: data.id || currentCart.id }));
       const contentNames = [...new Set(additions
         .map(({ product }) => product.name)
         .filter(Boolean))];

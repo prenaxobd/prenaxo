@@ -100,10 +100,16 @@ export default function CheckoutView() {
         setError('');
         setPaymentError('');
 
+        const authController = new AbortController();
+        const deliveryController = new AbortController();
+        const authTimeout = window.setTimeout(() => authController.abort(), 8000);
+        const deliveryTimeout = window.setTimeout(() => deliveryController.abort(), 8000);
         const [authResponse, deliveryResponse] = await Promise.all([
-          fetch('/api/auth/me', { cache: 'no-store' }),
-          fetch('/api/delivery'),
+          fetch('/api/auth/me', { cache: 'no-store', signal: authController.signal }),
+          fetch('/api/delivery', { cache: 'no-store', signal: deliveryController.signal }),
         ]);
+        window.clearTimeout(authTimeout);
+        window.clearTimeout(deliveryTimeout);
         const [authData, deliveryData] = await Promise.all([
           authResponse.json().catch(() => ({})),
           deliveryResponse.json().catch(() => ({})),
@@ -166,8 +172,9 @@ export default function CheckoutView() {
           current === 'loading' ? 'error' : current
         );
         setError(
-          err.message ||
-            'Unable to load your checkout.'
+          err.name === 'AbortError'
+            ? 'Checkout loading timed out. Please refresh and try again.'
+            : err.message || 'Unable to load your checkout.'
         );
       }
     }
@@ -330,53 +337,113 @@ export default function CheckoutView() {
       return;
     }
 
+    try {
+      const cartController = new AbortController();
+      const cartTimeout = window.setTimeout(() => cartController.abort(), 8000);
+      let cartResponse;
+      try {
+        cartResponse = await fetch('/api/cart', {
+          cache: 'no-store',
+          signal: cartController.signal,
+        });
+      } finally {
+        window.clearTimeout(cartTimeout);
+      }
+
+      if (!cartResponse.ok) {
+        throw new Error('Unable to verify your cart. Please try again.');
+      }
+
+      const serverCart = await cartResponse.json();
+      if (!Array.isArray(serverCart.items) || serverCart.items.length === 0) {
+        const syncController = new AbortController();
+        const syncTimeout = window.setTimeout(() => syncController.abort(), 8000);
+        let syncResponse;
+        try {
+        syncResponse = await fetch('/api/cart', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: syncController.signal,
+          body: JSON.stringify({
+            items: sharedCartItems.map((item) => ({
+              productId: item.productId,
+              variantId: item.variantId || null,
+              attributeValueIds: item.attributeValueIds || [],
+              quantity: item.quantity,
+            })),
+          }),
+        });
+        } finally {
+          window.clearTimeout(syncTimeout);
+        }
+        const syncData = await syncResponse.json().catch(() => ({}));
+        if (!syncResponse.ok) {
+          throw new Error(syncData.error || 'Unable to save your cart. Please try again.');
+        }
+      }
+    } catch (cartError) {
+      setError(
+        cartError.name === 'AbortError'
+          ? 'Cart verification timed out. Please try again.'
+          : cartError.message || 'Unable to verify your cart.'
+      );
+      return;
+    }
+
     setLoading(true);
     setError('');
 
     try {
-      const response = await fetch(
-        '/api/orders',
-        {
-          method: 'POST',
+      const orderController = new AbortController();
+      const orderTimeout = window.setTimeout(() => orderController.abort(), 30000);
+      let response;
+      try {
+        response = await fetch(
+          '/api/orders',
+          {
+            method: 'POST',
+            signal: orderController.signal,
 
-          headers: {
-            'Content-Type':
-              'application/json',
-          },
-
-          body: JSON.stringify({
-            customerName:
-              form.customerName,
-
-            customerPhone:
-              form.customerPhone,
-
-            paymentMethod:
-              form.paymentMethod,
-
-            paymentTransactionId:
-              requiresTransactionId
-                ? form.paymentTransactionId.trim()
-                : '',
-
-            orderNote:
-              form.notes.trim(),
-
-            couponCode:
-              form.couponCode || '',
-
-            shippingAddress: {
-              address: form.address,
-
-              city: form.city,
-
-              district: form.area,
-
-              notes: form.notes,
+            headers: {
+              'Content-Type': 'application/json',
             },
-          }),
-        }
-      );
+
+            body: JSON.stringify({
+              customerName:
+                form.customerName,
+
+              customerPhone:
+                form.customerPhone,
+
+              paymentMethod:
+                form.paymentMethod,
+
+              paymentTransactionId:
+                requiresTransactionId
+                  ? form.paymentTransactionId.trim()
+                  : '',
+
+              orderNote:
+                form.notes.trim(),
+
+              couponCode:
+                form.couponCode || '',
+
+              shippingAddress: {
+                address: form.address,
+
+                city: form.city,
+
+                district: form.area,
+
+                notes: form.notes,
+              },
+            }),
+          }
+        );
+      } finally {
+        window.clearTimeout(orderTimeout);
+      }
 
       const data =
         await response.json();
@@ -428,8 +495,9 @@ export default function CheckoutView() {
       router.push(`/order-success?order=${data.orderNumber}`);
     } catch (err) {
       setError(
-        err.message ||
-          'Unable to place order.'
+        err.name === 'AbortError'
+          ? 'Order submission timed out. Please try again.'
+          : err.message || 'Unable to place order.'
       );
     } finally {
       setLoading(false);
