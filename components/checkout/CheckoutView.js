@@ -276,6 +276,16 @@ export default function CheckoutView() {
     });
   }
 
+  useEffect(() => {
+    if (checkoutStarted.current || !cartReady || !sharedCartItems.length || authState !== 'authenticated') return;
+    checkoutStarted.current = true;
+    trackMetaEvent('InitiateCheckout', {
+      ...createMetaCommerceParameters(sharedCartItems, total),
+      content_type: 'product',
+      num_items: sharedCartItems.reduce((count, item) => count + Number(item.quantity || 0), 0),
+    });
+  }, [authState, cartReady, total, sharedCartItems]);
+
   async function submit(event) {
     event.preventDefault();
 

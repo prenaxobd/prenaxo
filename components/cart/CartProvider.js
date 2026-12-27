@@ -210,9 +210,13 @@ export function CartProvider({ children }) {
     });
 
     if (!cart.id) {
+      const contentNames = [...new Set(additions
+        .map(({ product }) => product.name)
+        .filter(Boolean))];
       trackMetaEvent('AddToCart', {
         ...createMetaCommerceParameters(additions),
         content_type: 'product',
+        ...(contentNames.length ? { content_name: contentNames.join(', ') } : {}),
       });
       return { ok: true };
     }
@@ -235,9 +239,13 @@ export function CartProvider({ children }) {
       if (!response.ok) throw new Error(data.error || 'কার্ট আপডেট করা যায়নি।');
 
       setCart((currentCart) => ({ ...currentCart, id: data.id || currentCart.id }));
+      const contentNames = [...new Set(additions
+        .map(({ product }) => product.name)
+        .filter(Boolean))];
       trackMetaEvent('AddToCart', {
         ...createMetaCommerceParameters(additions),
         content_type: 'product',
+        ...(contentNames.length ? { content_name: contentNames.join(', ') } : {}),
       });
       return { ok: true };
     } catch (error) {

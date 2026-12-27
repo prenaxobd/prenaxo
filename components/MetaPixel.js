@@ -1,22 +1,33 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { usePathname } from 'next/navigation';
-import { initializeMetaPixel, trackMetaEvent } from '@/lib/meta-pixel';
+import { Suspense, useEffect, useRef } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { initializeMetaPixel, pageview } from '@/lib/meta-pixel';
 
-export default function MetaPixel() {
+function MetaPixelRouteTracker() {
   const pathname = usePathname();
-  const previousPathname = useRef(pathname);
+  const searchParams = useSearchParams();
+  const previousRoute = useRef('');
 
   useEffect(() => {
+    if (!pathname) return;
+
+    const query = searchParams?.toString();
+    const route = query ? `${pathname}?${query}` : pathname;
+    if (route === previousRoute.current) return;
+    previousRoute.current = route;
+
     initializeMetaPixel();
-  }, []);
-
-  useEffect(() => {
-    if (!pathname || pathname === previousPathname.current) return;
-    previousPathname.current = pathname;
-    trackMetaEvent('PageView');
-  }, [pathname]);
+    pageview();
+  }, [pathname, searchParams]);
 
   return null;
+}
+
+export default function MetaPixel() {
+  return (
+    <Suspense fallback={null}>
+      <MetaPixelRouteTracker />
+    </Suspense>
+  );
 }

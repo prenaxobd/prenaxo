@@ -149,7 +149,6 @@ export default function RootLayout({ children }) {
               'https://connect.facebook.net/en_US/fbevents.js');
               if (!window.__prenaxoMetaPixelInitialized) {
                 window.fbq('init', '${META_PIXEL_ID}');
-                window.fbq('track', 'PageView');
                 window.__prenaxoMetaPixelInitialized = true;
               }
               window.__prenaxoMetaPixelScriptRequested = true;

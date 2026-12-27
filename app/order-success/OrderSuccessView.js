@@ -71,16 +71,23 @@ export default function OrderSuccessView({ orderNumber }) {
   const paymentMethodName = verifiedPayment?.paymentMethodName || order?.paymentMethodName || order?.paymentMethod;
 
   useEffect(() => {
+    const confirmedOrder =
+      verifiedPayment?.paymentStatus === 'PAID'
+        ? verifiedPayment
+        : order;
     if (
-      verifiedPayment?.paymentStatus !== 'PAID' ||
-      verifiedPayment.orderNumber !== order?.orderNumber
+      !confirmedOrder?.orderNumber ||
+      (
+        confirmedOrder.paymentMethodType !== 'COD' &&
+        confirmedOrder.paymentStatus !== 'PAID'
+      )
     ) return;
 
     trackMetaPurchaseOnce(
-      verifiedPayment.orderNumber,
-      createMetaCommerceParameters(verifiedPayment.items, verifiedPayment.total)
+      confirmedOrder.orderNumber,
+      createMetaCommerceParameters(confirmedOrder.items, confirmedOrder.total)
     );
-  }, [order?.orderNumber, verifiedPayment]);
+  }, [order, order?.orderNumber, verifiedPayment]);
 
   if (!ready) {
     return (
