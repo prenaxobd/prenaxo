@@ -15039,8 +15039,7 @@ body.header-menu-open {
   text-decoration: none;
 }
 
-.home-category-section .home-carousel-dots,
-.home-category-section .home-carousel-btn {
+.home-category-section .home-carousel-dots {
   display: none;
 }
 
