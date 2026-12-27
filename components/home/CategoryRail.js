@@ -129,7 +129,7 @@ export default function CategoryRail({ categories }) {
               Browse the market
             </div>
 
-            <h2>Shop by category</h2>
+            <h2>Shop by <span>Category</span></h2>
           </div>
 
           <Link href="/shop">
@@ -183,7 +183,7 @@ export default function CategoryRail({ categories }) {
                     <OptimizedImage
                       src={category.image}
                       alt=""
-                      sizes="72px"
+                      sizes="(max-width: 620px) 48vw, (max-width: 900px) 28vw, 16vw"
                       loading="lazy"
                     />
 

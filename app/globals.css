@@ -14970,20 +14970,78 @@ body.header-menu-open {
 .home-category-carousel .home-category-card {
   width: 100%;
   min-width: 0;
-  min-height: 126px;
+  min-height: 198px;
   flex: 1 1 0;
   box-sizing: border-box;
-  gap: 8px;
+  gap: 0;
+  align-content: stretch;
+  grid-template-columns: 1fr;
+  grid-template-rows: 138px 42px;
+  padding: 9px 10px 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
 }
 
 .home-category-carousel .home-category-card img,
 .home-category-carousel .home-category-icon {
-  width: 72px;
-  height: 72px;
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 138px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.home-category-carousel .home-category-icon {
+  display: grid;
+  place-items: center;
+  background: #f6f7f8;
 }
 
 .home-category-carousel .home-category-card strong {
+  align-self: end;
   max-width: 100%;
+  overflow: visible;
+  padding: 0 2px 4px;
+  text-align: center;
+  color: #111827;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.home-category-section .section-head {
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.home-category-section .section-head h2 {
+  margin: 0;
+  padding-left: 14px;
+  border-left: 5px solid #dc1f29;
+  color: #172033;
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.home-category-section .section-head h2 span {
+  color: #dc1f29;
+}
+
+.home-category-section .section-head > a {
+  color: #dc1f29;
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.home-category-section .home-carousel-dots,
+.home-category-section .home-carousel-btn {
+  display: none;
 }
 
 
@@ -15358,14 +15416,19 @@ body.header-menu-open {
   }
 
   .home-category-carousel .home-category-card {
-    min-height: 112px;
-    padding: 10px 8px;
+    min-height: 175px;
+    grid-template-rows: 118px 40px;
+    padding: 8px;
   }
 
   .home-category-carousel .home-category-card img,
   .home-category-carousel .home-category-icon {
-    width: 68px;
-    height: 68px;
+    width: 100%;
+    height: 118px;
+  }
+
+  .home-category-carousel .home-category-card strong {
+    font-size: 13px;
   }
 
 
@@ -15463,15 +15526,17 @@ body.header-menu-open {
 @media (max-width: 400px) {
 
   .home-category-carousel .home-category-card {
-    min-height: 108px;
-    padding: 8px 6px;
+    min-height: 138px;
+    grid-template-rows: 88px 36px;
+    padding: 5px;
   }
 
   .home-category-carousel .home-category-card img,
   .home-category-carousel .home-category-icon {
-    width: 64px;
-    height: 64px;
+    width: 100%;
+    height: 88px;
   }
+
 
   .home-product-carousel .product-image {
     height: 145px;
@@ -20645,21 +20710,33 @@ body.cart-drawer-open { overflow: hidden; }
 
 @media (max-width: 620px) {
   .home-category-carousel .home-category-card {
-    min-height: 96px;
-    gap: 5px;
-    padding: 7px 5px;
+    min-height: 150px;
+    grid-template-rows: 98px 38px;
+    gap: 0;
+    padding: 6px;
     border-radius: 9px;
   }
 
   .home-category-carousel .home-category-card img,
   .home-category-carousel .home-category-icon {
-    width: 48px;
-    height: 48px;
+    width: 100%;
+    height: 98px;
   }
 
   .home-category-carousel .home-category-card strong {
+    padding-bottom: 3px;
     font-size: 11px;
     line-height: 1.2;
+  }
+
+  .home-category-section .section-head h2 {
+    padding-left: 10px;
+    border-left-width: 4px;
+    font-size: 20px;
+  }
+
+  .home-category-section .section-head > a {
+    font-size: 12px;
   }
 
   .home-product-carousel .home-carousel-track {
@@ -20710,19 +20787,21 @@ body.cart-drawer-open { overflow: hidden; }
 
 @media (max-width: 380px) {
   .home-category-carousel .home-category-card {
-    min-height: 90px;
-    padding: 6px 4px;
+    min-height: 138px;
+    grid-template-rows: 88px 36px;
+    padding: 5px;
   }
 
   .home-category-carousel .home-category-card img,
   .home-category-carousel .home-category-icon {
-    width: 42px;
-    height: 42px;
+    width: 100%;
+    height: 88px;
   }
 
   .home-category-carousel .home-category-card strong {
     font-size: 10px;
   }
+
 
   .home-product-carousel .product-image {
     height: 122px;
