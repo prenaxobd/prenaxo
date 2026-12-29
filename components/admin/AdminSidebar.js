@@ -172,6 +172,13 @@ const navigation = [
     href: '/admin/settings',
     icon: faGear,
     permission: 'settings.view',
+    exact: true,
+  },
+  {
+    label: 'AI Integration',
+    href: '/admin/settings/ai',
+    icon: faGear,
+    permission: 'settings.view',
   },
    {
     label: 'Payment Methods',

@@ -2,11 +2,16 @@ import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 
 import ProductForm from '@/components/admin/ProductForm';
+import { getUserPermissions, requireAdmin } from '@/lib/admin';
+
+export const dynamic = 'force-dynamic';
 
 export default async function EditProductPage({
   params,
 }) {
   const { id } = await params;
+  const admin = await requireAdmin();
+  const canEditSeo = (await getUserPermissions(admin.id)).has('seo.edit');
 
   const [product, categories, brands] =
     await Promise.all([
@@ -24,6 +29,7 @@ export default async function EditProductPage({
           },
           variants: { include: { attributeValues: true } },
           attributeValues: { include: { attributeValue: true } },
+          seo: true,
         },
       }),
 
@@ -101,6 +107,13 @@ export default async function EditProductPage({
           image.sortOrder,
       })
     ),
+    seo: canEditSeo && product.seo
+      ? {
+          ...product.seo,
+          createdAt: product.seo.createdAt.toISOString(),
+          updatedAt: product.seo.updatedAt.toISOString(),
+        }
+      : null,
   };
 
   return (
@@ -111,6 +124,7 @@ export default async function EditProductPage({
       }
       categories={categories}
       brands={brands}
+      canEditSeo={canEditSeo}
     />
   );
 }

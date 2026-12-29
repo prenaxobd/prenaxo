@@ -1,5 +1,5 @@
 -- READ-ONLY full schema audit generated from prisma/schema.prisma.
--- Covers 47 models, 438 scalar fields, 17 enums, 123 index declarations,
+-- Covers 49 models, 464 scalar fields, 17 enums, 125 index declarations,
 -- and all 104 relation fields. This file performs no DDL or data writes.
 -- Prisma cuid()/uuid() defaults are client-side and have no DB default.
 -- relationMode is prisma; physical FK rows are reported for review.
@@ -46,9 +46,11 @@ WITH expected_models AS (
   UNION ALL SELECT 'homepagesection' AS table_name, 'HomepageSection' AS prisma_model, 11 AS expected_scalar_columns
   UNION ALL SELECT 'homepagesectionproduct' AS table_name, 'HomepageSectionProduct' AS prisma_model, 4 AS expected_scalar_columns
   UNION ALL SELECT 'sitesettings' AS table_name, 'SiteSettings' AS prisma_model, 21 AS expected_scalar_columns
+  UNION ALL SELECT 'aiintegrationsettings' AS table_name, 'AIIntegrationSettings' AS prisma_model, 15 AS expected_scalar_columns
+  UNION ALL SELECT 'searchconsoleintegration' AS table_name, 'SearchConsoleIntegration' AS prisma_model, 9 AS expected_scalar_columns
   UNION ALL SELECT 'deliveryzone' AS table_name, 'DeliveryZone' AS prisma_model, 10 AS expected_scalar_columns
   UNION ALL SELECT 'adminactivity' AS table_name, 'AdminActivity' AS prisma_model, 7 AS expected_scalar_columns
-  UNION ALL SELECT 'productseo' AS table_name, 'ProductSEO' AS prisma_model, 20 AS expected_scalar_columns
+  UNION ALL SELECT 'productseo' AS table_name, 'ProductSEO' AS prisma_model, 22 AS expected_scalar_columns
   UNION ALL SELECT 'categoryseo' AS table_name, 'CategorySEO' AS prisma_model, 17 AS expected_scalar_columns
   UNION ALL SELECT 'brandseo' AS table_name, 'BrandSEO' AS prisma_model, 17 AS expected_scalar_columns
   UNION ALL SELECT 'page' AS table_name, 'Page' AS prisma_model, 10 AS expected_scalar_columns
@@ -347,6 +349,30 @@ WITH expected_columns AS (
   UNION ALL SELECT 'sitesettings' AS table_name, 'tikTokPixelId' AS column_name, 'varchar(191)' AS expected_column_type, 'varchar' AS expected_data_type, 'YES' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
   UNION ALL SELECT 'sitesettings' AS table_name, 'createdAt' AS column_name, 'datetime(3)' AS expected_column_type, 'datetime' AS expected_data_type, 'NO' AS expected_nullable, 'CURRENT_TIMESTAMP(3)' AS expected_default
   UNION ALL SELECT 'sitesettings' AS table_name, 'updatedAt' AS column_name, 'datetime(3)' AS expected_column_type, 'datetime' AS expected_data_type, 'NO' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
+  UNION ALL SELECT 'aiintegrationsettings' AS table_name, 'id' AS column_name, 'varchar(191)' AS expected_column_type, 'varchar' AS expected_data_type, 'NO' AS expected_nullable, 'default-ai-integration' AS expected_default
+  UNION ALL SELECT 'aiintegrationsettings' AS table_name, 'provider' AS column_name, 'varchar(32)' AS expected_column_type, 'varchar' AS expected_data_type, 'NO' AS expected_nullable, 'GEMINI' AS expected_default
+  UNION ALL SELECT 'aiintegrationsettings' AS table_name, 'modelId' AS column_name, 'varchar(191)' AS expected_column_type, 'varchar' AS expected_data_type, 'NO' AS expected_nullable, '' AS expected_default
+  UNION ALL SELECT 'aiintegrationsettings' AS table_name, 'encryptedApiKey' AS column_name, 'text' AS expected_column_type, 'text' AS expected_data_type, 'YES' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
+  UNION ALL SELECT 'aiintegrationsettings' AS table_name, 'keyLastFour' AS column_name, 'varchar(4)' AS expected_column_type, 'varchar' AS expected_data_type, 'YES' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
+  UNION ALL SELECT 'aiintegrationsettings' AS table_name, 'featureSettings' AS column_name, 'json' AS expected_column_type, 'json' AS expected_data_type, 'YES' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
+  UNION ALL SELECT 'aiintegrationsettings' AS table_name, 'connectionStatus' AS column_name, 'varchar(32)' AS expected_column_type, 'varchar' AS expected_data_type, 'NO' AS expected_nullable, 'NOT_CONFIGURED' AS expected_default
+  UNION ALL SELECT 'aiintegrationsettings' AS table_name, 'lastConnectionTestAt' AS column_name, 'datetime(3)' AS expected_column_type, 'datetime' AS expected_data_type, 'YES' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
+  UNION ALL SELECT 'aiintegrationsettings' AS table_name, 'lastConnectionError' AS column_name, 'text' AS expected_column_type, 'text' AS expected_data_type, 'YES' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
+  UNION ALL SELECT 'aiintegrationsettings' AS table_name, 'requestCount' AS column_name, 'int' AS expected_column_type, 'int' AS expected_data_type, 'NO' AS expected_nullable, '0' AS expected_default
+  UNION ALL SELECT 'aiintegrationsettings' AS table_name, 'inputTokens' AS column_name, 'int' AS expected_column_type, 'int' AS expected_data_type, 'NO' AS expected_nullable, '0' AS expected_default
+  UNION ALL SELECT 'aiintegrationsettings' AS table_name, 'outputTokens' AS column_name, 'int' AS expected_column_type, 'int' AS expected_data_type, 'NO' AS expected_nullable, '0' AS expected_default
+  UNION ALL SELECT 'aiintegrationsettings' AS table_name, 'lastRequestAt' AS column_name, 'datetime(3)' AS expected_column_type, 'datetime' AS expected_data_type, 'YES' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
+  UNION ALL SELECT 'aiintegrationsettings' AS table_name, 'createdAt' AS column_name, 'datetime(3)' AS expected_column_type, 'datetime' AS expected_data_type, 'NO' AS expected_nullable, 'CURRENT_TIMESTAMP(3)' AS expected_default
+  UNION ALL SELECT 'aiintegrationsettings' AS table_name, 'updatedAt' AS column_name, 'datetime(3)' AS expected_column_type, 'datetime' AS expected_data_type, 'NO' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
+  UNION ALL SELECT 'searchconsoleintegration' AS table_name, 'id' AS column_name, 'varchar(191)' AS expected_column_type, 'varchar' AS expected_data_type, 'NO' AS expected_nullable, 'google-search-console' AS expected_default
+  UNION ALL SELECT 'searchconsoleintegration' AS table_name, 'propertyUrl' AS column_name, 'varchar(191)' AS expected_column_type, 'varchar' AS expected_data_type, 'NO' AS expected_nullable, 'https://www.prenaxo.com/' AS expected_default
+  UNION ALL SELECT 'searchconsoleintegration' AS table_name, 'encryptedRefreshToken' AS column_name, 'text' AS expected_column_type, 'text' AS expected_data_type, 'YES' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
+  UNION ALL SELECT 'searchconsoleintegration' AS table_name, 'grantedScope' AS column_name, 'varchar(191)' AS expected_column_type, 'varchar' AS expected_data_type, 'YES' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
+  UNION ALL SELECT 'searchconsoleintegration' AS table_name, 'connectionStatus' AS column_name, 'varchar(32)' AS expected_column_type, 'varchar' AS expected_data_type, 'NO' AS expected_nullable, 'NOT_CONFIGURED' AS expected_default
+  UNION ALL SELECT 'searchconsoleintegration' AS table_name, 'lastConnectionTestAt' AS column_name, 'datetime(3)' AS expected_column_type, 'datetime' AS expected_data_type, 'YES' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
+  UNION ALL SELECT 'searchconsoleintegration' AS table_name, 'lastConnectionError' AS column_name, 'text' AS expected_column_type, 'text' AS expected_data_type, 'YES' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
+  UNION ALL SELECT 'searchconsoleintegration' AS table_name, 'createdAt' AS column_name, 'datetime(3)' AS expected_column_type, 'datetime' AS expected_data_type, 'NO' AS expected_nullable, 'CURRENT_TIMESTAMP(3)' AS expected_default
+  UNION ALL SELECT 'searchconsoleintegration' AS table_name, 'updatedAt' AS column_name, 'datetime(3)' AS expected_column_type, 'datetime' AS expected_data_type, 'NO' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
   UNION ALL SELECT 'deliveryzone' AS table_name, 'id' AS column_name, 'varchar(191)' AS expected_column_type, 'varchar' AS expected_data_type, 'NO' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
   UNION ALL SELECT 'deliveryzone' AS table_name, 'division' AS column_name, 'varchar(191)' AS expected_column_type, 'varchar' AS expected_data_type, 'NO' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
   UNION ALL SELECT 'deliveryzone' AS table_name, 'district' AS column_name, 'varchar(191)' AS expected_column_type, 'varchar' AS expected_data_type, 'NO' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
@@ -370,6 +396,7 @@ WITH expected_columns AS (
   UNION ALL SELECT 'productseo' AS table_name, 'metaDescription' AS column_name, 'varchar(191)' AS expected_column_type, 'varchar' AS expected_data_type, 'YES' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
   UNION ALL SELECT 'productseo' AS table_name, 'focusKeyword' AS column_name, 'varchar(191)' AS expected_column_type, 'varchar' AS expected_data_type, 'YES' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
   UNION ALL SELECT 'productseo' AS table_name, 'secondaryKeywords' AS column_name, 'json' AS expected_column_type, 'json' AS expected_data_type, 'YES' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
+  UNION ALL SELECT 'productseo' AS table_name, 'searchIntent' AS column_name, 'varchar(191)' AS expected_column_type, 'varchar' AS expected_data_type, 'YES' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
   UNION ALL SELECT 'productseo' AS table_name, 'canonicalUrl' AS column_name, 'varchar(191)' AS expected_column_type, 'varchar' AS expected_data_type, 'YES' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
   UNION ALL SELECT 'productseo' AS table_name, 'robotsIndex' AS column_name, 'enum(''index'',''noindex'')' AS expected_column_type, 'enum' AS expected_data_type, 'NO' AS expected_nullable, 'INDEX' AS expected_default
   UNION ALL SELECT 'productseo' AS table_name, 'robotsFollow' AS column_name, 'enum(''follow'',''nofollow'')' AS expected_column_type, 'enum' AS expected_data_type, 'NO' AS expected_nullable, 'FOLLOW' AS expected_default
@@ -382,6 +409,7 @@ WITH expected_columns AS (
   UNION ALL SELECT 'productseo' AS table_name, 'schemaType' AS column_name, 'varchar(191)' AS expected_column_type, 'varchar' AS expected_data_type, 'YES' AS expected_nullable, 'Product' AS expected_default
   UNION ALL SELECT 'productseo' AS table_name, 'schemaJson' AS column_name, 'json' AS expected_column_type, 'json' AS expected_data_type, 'YES' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
   UNION ALL SELECT 'productseo' AS table_name, 'seoScore' AS column_name, 'int' AS expected_column_type, 'int' AS expected_data_type, 'NO' AS expected_nullable, '0' AS expected_default
+  UNION ALL SELECT 'productseo' AS table_name, 'aiDraft' AS column_name, 'json' AS expected_column_type, 'json' AS expected_data_type, 'YES' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
   UNION ALL SELECT 'productseo' AS table_name, 'createdAt' AS column_name, 'datetime(3)' AS expected_column_type, 'datetime' AS expected_data_type, 'NO' AS expected_nullable, 'CURRENT_TIMESTAMP(3)' AS expected_default
   UNION ALL SELECT 'productseo' AS table_name, 'updatedAt' AS column_name, 'datetime(3)' AS expected_column_type, 'datetime' AS expected_data_type, 'NO' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
   UNION ALL SELECT 'categoryseo' AS table_name, 'id' AS column_name, 'varchar(191)' AS expected_column_type, 'varchar' AS expected_data_type, 'NO' AS expected_nullable, CAST(NULL AS CHAR) AS expected_default
@@ -660,6 +688,8 @@ WITH expected_indexes AS (
   UNION ALL SELECT 'homepagesectionproduct' AS table_name, 'index' AS index_kind, 'sectionid:0,sortorder:0' AS expected_signature, 'HomepageSectionProduct.@@index([sectionId, sortOrder])' AS schema_definition
   UNION ALL SELECT 'homepagesectionproduct' AS table_name, 'index' AS index_kind, 'productid:0' AS expected_signature, 'HomepageSectionProduct.@@index([productId])' AS schema_definition
   UNION ALL SELECT 'sitesettings' AS table_name, 'primary' AS index_kind, 'id:0' AS expected_signature, 'SiteSettings.id @id' AS schema_definition
+  UNION ALL SELECT 'aiintegrationsettings' AS table_name, 'primary' AS index_kind, 'id:0' AS expected_signature, 'AIIntegrationSettings.id @id' AS schema_definition
+  UNION ALL SELECT 'searchconsoleintegration' AS table_name, 'primary' AS index_kind, 'id:0' AS expected_signature, 'SearchConsoleIntegration.id @id' AS schema_definition
   UNION ALL SELECT 'deliveryzone' AS table_name, 'primary' AS index_kind, 'id:0' AS expected_signature, 'DeliveryZone.id @id' AS schema_definition
   UNION ALL SELECT 'deliveryzone' AS table_name, 'unique' AS index_kind, 'district:0' AS expected_signature, 'DeliveryZone.district @unique' AS schema_definition
   UNION ALL SELECT 'adminactivity' AS table_name, 'primary' AS index_kind, 'id:0' AS expected_signature, 'AdminActivity.id @id' AS schema_definition

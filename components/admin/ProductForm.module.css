@@ -892,6 +892,163 @@
   line-height: 1.5;
 }
 
+.seoPublishedNotice {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #e4eaf0;
+  border-radius: 7px;
+  color: #66758a;
+  font-size: 11px;
+}
+
+.seoPublishedNotice strong {
+  color: #26354b;
+}
+
+.seoActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.seoButton,
+.seoPrimaryButton {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.seoButton {
+  border: 1px solid #d8e1eb;
+  background: #fff;
+  color: #425168;
+}
+
+.seoPrimaryButton {
+  border: 1px solid #078650;
+  background: #07965a;
+  color: #fff;
+}
+
+.seoButton:disabled,
+.seoPrimaryButton:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.seoDraftHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.seoDraftHeading h3 {
+  margin: 0;
+  color: #1d2c42;
+  font-size: 13px;
+}
+
+.seoDraftHeading p,
+.seoScoreHint {
+  margin: 5px 0 0;
+  color: #7d899b;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.seoScore {
+  display: grid;
+  min-width: 62px;
+  justify-items: center;
+  padding: 7px 10px;
+  border: 1px solid #d9eee5;
+  border-radius: 8px;
+  background: #f4fcf8;
+}
+
+.seoScore strong {
+  color: #087b4b;
+  font-size: 18px;
+  line-height: 1.1;
+}
+
+.seoScore span {
+  margin-top: 3px;
+  color: #628875;
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.seoGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.seoGroup {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #e8edf2;
+  border-radius: 8px;
+  background: #fcfdff;
+}
+
+.seoGroup h4 {
+  margin: 0;
+  color: #334258;
+  font-size: 11px;
+}
+
+.seoGroup .field textarea {
+  min-height: 76px;
+}
+
+.seoGroup .schemaEditor {
+  min-height: 190px;
+  font-family: Consolas, monospace;
+  font-size: 10px;
+}
+
+.seoSuggestions {
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid #f0e2bf;
+  border-radius: 8px;
+  background: #fffaf0;
+  color: #71561c;
+  font-size: 10px;
+}
+
+.seoSuggestions ul {
+  display: grid;
+  gap: 5px;
+  margin: 8px 0 0;
+  padding-left: 17px;
+  line-height: 1.5;
+}
+
+.seoMessage {
+  margin: 12px 0 0;
+  color: #52657d;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 /* =========================================================
    TIPTAP RICH TEXT EDITOR
 ========================================================= */
@@ -1269,6 +1426,7 @@
   .formGrid,
   .formGridThree,
   .variantAttributeGrid,
+  .seoGrid,
   .rightColumn {
     grid-template-columns: 1fr;
   }

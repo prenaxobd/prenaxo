@@ -210,6 +210,7 @@ export default function ProductForm({
   product = null,
   categories = [],
   brands = [],
+  canEditSeo = false,
 }) {
   const router = useRouter();
   const isEdit = mode === 'edit';
@@ -230,6 +231,19 @@ export default function ProductForm({
 
   const [error, setError] =
     useState('');
+
+  const [seoDraft, setSeoDraft] = useState(() => (
+    canEditSeo ? product?.seo?.aiDraft || null : null
+  ));
+  const [schemaJsonText, setSchemaJsonText] = useState(() => (
+    canEditSeo && product?.seo?.aiDraft?.schemaJson
+      ? JSON.stringify(product.seo.aiDraft.schemaJson, null, 2)
+      : ''
+  ));
+  const [seoBusy, setSeoBusy] = useState(false);
+  const [seoMessage, setSeoMessage] = useState('');
+  const [seoSearchConsoleInfo, setSeoSearchConsoleInfo] = useState(null);
+  const [createdProductId, setCreatedProductId] = useState('');
 
   const [imageUrl, setImageUrl] = useState('');
   const [comboSearch, setComboSearch] = useState('');
@@ -300,6 +314,205 @@ export default function ProductForm({
       ...current,
       [name]: value,
     }));
+  }
+
+  function updateSeoDraft(name, value) {
+    setSeoDraft((current) => ({ ...current, [name]: value }));
+  }
+
+  function currentProductContext() {
+    const selectedBrand = brands.find((brand) => brand.id === form.brandId)?.name;
+    return {
+      name: form.name.trim(),
+      slug: form.slug.trim() || slugify(form.name),
+      category: selectedCategory?.name || '',
+      brand: selectedBrand || form.brand.trim(),
+      shortDescription: form.shortDescription,
+      description: form.description,
+      sku: form.sku.trim(),
+      regularPrice: form.regularPrice === '' ? null : Number(form.regularPrice),
+      salePrice: form.salePrice === '' ? null : Number(form.salePrice),
+      attributes: configuredAttributes.flatMap((attribute) => (
+        attribute.values
+          .filter((value) => form.attributeValueIds.includes(value.id))
+          .map((value) => `${attribute.name}: ${value.name}`)
+      )),
+      images: form.images.map((image) => image.url).filter(Boolean),
+    };
+  }
+
+  function startManualSeoDraft() {
+    const savedSeo = product?.seo || {};
+    const metaTitle = savedSeo.metaTitle || form.name.trim();
+    const metaDescription = savedSeo.metaDescription || form.shortDescription.trim();
+    const ogTitle = savedSeo.ogTitle || metaTitle;
+    const ogDescription = savedSeo.ogDescription || metaDescription;
+    const imageUrl = savedSeo.ogImage || form.images[0]?.url || null;
+    const savedSchema = savedSeo.schemaJson;
+    const schemaJson = savedSchema
+      && typeof savedSchema === 'object'
+      && !Array.isArray(savedSchema)
+      && savedSchema['@type'] === 'Product'
+      && typeof savedSchema.name === 'string'
+      ? savedSchema
+      : {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: form.name.trim(),
+      ...(form.shortDescription.trim() ? { description: form.shortDescription.trim() } : {}),
+      ...(form.sku.trim() ? { sku: form.sku.trim() } : {}),
+      };
+    const draft = {
+      metaTitle,
+      metaDescription,
+      focusKeyword: savedSeo.focusKeyword || '',
+      secondaryKeywords: Array.isArray(savedSeo.secondaryKeywords) ? savedSeo.secondaryKeywords : [],
+      ogTitle,
+      ogDescription,
+      ogImage: imageUrl,
+      canonicalUrl: savedSeo.canonicalUrl || '',
+      robotsIndex: savedSeo.robotsIndex || 'INDEX',
+      robotsFollow: savedSeo.robotsFollow || 'FOLLOW',
+      twitterTitle: savedSeo.twitterTitle || ogTitle,
+      twitterDescription: savedSeo.twitterDescription || ogDescription,
+      twitterImage: savedSeo.twitterImage || imageUrl,
+      schemaType: 'Product',
+      schemaJson,
+      searchIntent: savedSeo.searchIntent || 'Not specified',
+      seoScore: savedSeo.seoScore || 0,
+      improvementSuggestions: [],
+    };
+    setSeoDraft(draft);
+    setSchemaJsonText(JSON.stringify(schemaJson, null, 2));
+    setSeoSearchConsoleInfo(null);
+    setSeoMessage('Manual draft ready. Saving or editing it does not publish it.');
+  }
+
+  async function generateSeoDraft() {
+    if (form.name.trim().length < 2) {
+      setSeoMessage('Enter a product name before generating SEO.');
+      return;
+    }
+
+    setSeoBusy(true);
+    setSeoMessage('');
+    try {
+      const response = await fetch('/api/admin/ai/product-seo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ product: currentProductContext() }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to generate product SEO.');
+      setSeoDraft(data.draft);
+      setSchemaJsonText(JSON.stringify(data.draft.schemaJson, null, 2));
+      setSeoSearchConsoleInfo(data.searchConsole || null);
+      setSeoMessage('AI draft generated. Review and edit every field before applying it.');
+    } catch (seoError) {
+      setSeoMessage(seoError.message || 'Unable to generate product SEO.');
+    } finally {
+      setSeoBusy(false);
+    }
+  }
+
+  function getSeoDraftPayload() {
+    if (!seoDraft) return null;
+    let schemaJson;
+    try {
+      schemaJson = JSON.parse(schemaJsonText);
+    } catch {
+      throw new Error('Structured data must be valid JSON.');
+    }
+    if (
+      !schemaJson ||
+      typeof schemaJson !== 'object' ||
+      Array.isArray(schemaJson) ||
+      schemaJson['@type'] !== 'Product' ||
+      typeof schemaJson.name !== 'string' ||
+      !schemaJson.name.trim() ||
+      JSON.stringify(schemaJson).length > 12000
+    ) {
+      throw new Error('Structured data must contain a named Product and be no larger than 12,000 characters.');
+    }
+
+    const draft = { ...seoDraft, schemaJson };
+    const textFields = [
+      'metaTitle',
+      'metaDescription',
+      'focusKeyword',
+      'ogTitle',
+      'ogDescription',
+      'twitterTitle',
+      'twitterDescription',
+      'searchIntent',
+    ];
+    if (textFields.some((field) => typeof draft[field] !== 'string' || draft[field].length > 191)) {
+      throw new Error('SEO text fields must be 191 characters or fewer.');
+    }
+    if (
+      !Array.isArray(draft.secondaryKeywords) ||
+      draft.secondaryKeywords.length > 8 ||
+      draft.secondaryKeywords.some((keyword) => typeof keyword !== 'string' || !keyword.trim() || keyword.length > 191)
+    ) {
+      throw new Error('Use up to eight related keywords, each no longer than 191 characters.');
+    }
+    if (!['INDEX', 'NOINDEX'].includes(draft.robotsIndex) || !['FOLLOW', 'NOFOLLOW'].includes(draft.robotsFollow)) {
+      throw new Error('Select valid indexing and link-following options.');
+    }
+    return draft;
+  }
+
+  async function persistSeoDraft(productId, draft) {
+    if (!productId) throw new Error('Save the product before saving its SEO draft.');
+    const response = await fetch('/api/admin/seo/products/draft', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ productId, draft }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Unable to save SEO draft.');
+    if (data.draft) {
+      setSeoDraft(data.draft);
+      setSchemaJsonText(JSON.stringify(data.draft.schemaJson, null, 2));
+    }
+    return data;
+  }
+
+  async function saveSeoDraft() {
+    setSeoBusy(true);
+    setSeoMessage('');
+    try {
+      const saved = await persistSeoDraft(product?.id || createdProductId, getSeoDraftPayload());
+      setSeoMessage(`SEO draft saved${saved.updatedAt ? ` at ${new Date(saved.updatedAt).toLocaleString()}` : ''}. It is not published.`);
+    } catch (seoError) {
+      setSeoMessage(seoError.message || 'Unable to save SEO draft.');
+    } finally {
+      setSeoBusy(false);
+    }
+  }
+
+  async function applySeoDraft() {
+    setSeoBusy(true);
+    setSeoMessage('');
+    try {
+      const productId = product?.id || createdProductId;
+      await persistSeoDraft(productId, getSeoDraftPayload());
+      const response = await fetch('/api/admin/seo/products/apply-draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to apply the reviewed SEO draft.');
+      setSeoDraft(null);
+      setSchemaJsonText('');
+      setSeoMessage('Reviewed SEO draft applied to the live product metadata.');
+      router.refresh();
+    } catch (seoError) {
+      setSeoMessage(seoError.message || 'Unable to apply the reviewed SEO draft.');
+    } finally {
+      setSeoBusy(false);
+    }
   }
 
   function updateImageAlt(index, alt) {
@@ -679,11 +892,14 @@ export default function ProductForm({
           ),
       };
 
+      const seoDraftPayload = canEditSeo && seoDraft ? getSeoDraftPayload() : null;
+      const currentProductId = product?.id || createdProductId;
+      const isExistingProduct = Boolean(currentProductId);
       const response =
         await fetch(
           '/api/admin/products',
           {
-            method: isEdit
+              method: isExistingProduct
               ? 'PATCH'
               : 'POST',
 
@@ -693,10 +909,10 @@ export default function ProductForm({
             },
 
             body: JSON.stringify(
-              isEdit
+              isExistingProduct
                 ? {
                     id:
-                      product.id,
+                      currentProductId,
                     ...payload,
                   }
                 : payload
@@ -714,18 +930,30 @@ export default function ProductForm({
         );
       }
 
+      const savedProductId = data.id || currentProductId;
+      if (seoDraftPayload) {
+        try {
+          await persistSeoDraft(savedProductId, seoDraftPayload);
+        } catch (seoError) {
+          if (!isExistingProduct && savedProductId) setCreatedProductId(savedProductId);
+          throw new Error(`Product was saved, but its SEO draft was not saved: ${seoError.message} Retry Save Product to continue.`);
+        }
+      }
+
       /* =================================================
          EDIT SUCCESS
       ================================================= */
 
-      if (isEdit) {
+      if (isExistingProduct) {
         setMessage(
           'Product updated successfully.'
         );
 
-        setTimeout(() => {
-          router.push('/admin/products');
-        }, 500);
+        if (isEdit) {
+          setTimeout(() => {
+            router.push('/admin/products');
+          }, 500);
+        }
       }
 
       /* =================================================
@@ -734,14 +962,19 @@ export default function ProductForm({
 
       else {
         setMessage(
-          'Product created successfully.'
+          seoDraftPayload
+            ? 'Product created and SEO draft saved. Review it before applying.'
+            : 'Product created successfully.'
         );
 
-        setForm(
-          emptyForm(
-            categories
-          )
-        );
+        if (seoDraftPayload && savedProductId) {
+          router.push(`/admin/products/new?edit=${encodeURIComponent(savedProductId)}`);
+        } else {
+          setCreatedProductId('');
+          setSeoDraft(null);
+          setSchemaJsonText('');
+          setForm(emptyForm(categories));
+        }
       }
     } catch (err) {
       setError(
@@ -1570,43 +1803,191 @@ export default function ProductForm({
                 SEO
             ================================================= */}
 
-            <section
-              className={
-                styles.card
-              }
-            >
-              <SectionTitle
-                icon={
-                  <Sparkles
-                    size={15}
-                  />
-                }
-              >
-                SEO Settings
-              </SectionTitle>
+            {canEditSeo && (
+              <section className={styles.card}>
+                <SectionTitle icon={<Sparkles size={15} />}>
+                  Product SEO Editor
+                </SectionTitle>
 
-              <div
-                className={
-                  styles.seoNotice
-                }
-              >
-                <Sparkles
-                  size={17}
-                />
+                <p className={styles.cardDescription}>
+                  Generate an editable draft or start one manually. Nothing becomes live until you review and apply the draft.
+                </p>
 
-                <div>
-                  <strong>
-                    Advanced SEO Ready
-                  </strong>
+                {product?.seo?.metaTitle && (
+                  <p className={styles.seoPublishedNotice}>
+                    Current live title: <strong>{product.seo.metaTitle}</strong>
+                  </p>
+                )}
 
-                  <span>
-                    Product SEO editor can
-                    be connected to
-                    ProductSEO next.
-                  </span>
+                <div className={styles.seoNotice}>
+                  <Sparkles size={17} />
+                  <div>
+                    <strong>
+                      {seoSearchConsoleInfo?.available
+                        ? 'Google Search Console data was included'
+                        : 'Search Console data is optional'}
+                    </strong>
+                    <span>
+                      {seoSearchConsoleInfo?.available
+                        ? `${seoSearchConsoleInfo.queries.length} Google query rows from ${seoSearchConsoleInfo.startDate} through ${seoSearchConsoleInfo.endDate} informed this draft.`
+                        : seoSearchConsoleInfo?.status === 'permission_required'
+                          ? 'Your account needs SEO view permission to use connected query data.'
+                          : seoSearchConsoleInfo?.status === 'not_connected'
+                            ? 'Connect Search Console to include real product query performance. AI never invents search volume or difficulty.'
+                            : 'Connected query data is used when available; AI never invents search volume or difficulty.'}
+                      {' '}No SEO draft is published automatically.
+                    </span>
+                    {seoSearchConsoleInfo?.available && seoSearchConsoleInfo.queries.length > 0 && (
+                      <span>
+                        Google queries: {seoSearchConsoleInfo.queries.map(item => item.query).join(' · ')}
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </section>
+
+                <div className={styles.seoActions}>
+                  <button
+                    type="button"
+                    className={styles.seoPrimaryButton}
+                    onClick={generateSeoDraft}
+                    disabled={seoBusy || saving || form.name.trim().length < 2}
+                  >
+                    <Sparkles size={14} />
+                    {seoBusy ? 'Working...' : 'Generate SEO with AI'}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.seoButton}
+                    onClick={startManualSeoDraft}
+                    disabled={seoBusy || saving || form.name.trim().length < 2}
+                  >
+                    Create Manual Draft
+                  </button>
+                </div>
+
+                {seoDraft && (
+                  <>
+                    <div className={styles.seoDraftHeading}>
+                      <div>
+                        <h3>Editable SEO draft</h3>
+                        <p>Changes remain private until you choose “Apply Reviewed Draft”.</p>
+                      </div>
+                      <div className={styles.seoScore} aria-label={`On-page SEO checklist score: ${seoDraft.seoScore} out of 100`}>
+                        <strong>{seoDraft.seoScore ?? 0}</strong>
+                        <span>On-page score / 100</span>
+                      </div>
+                    </div>
+                    <p className={styles.seoScoreHint}>Heuristic completeness score, not a Google ranking metric.</p>
+
+                    <div className={styles.seoGrid}>
+                      <section className={styles.seoGroup}>
+                        <h4>Basic SEO</h4>
+                        <Field label="Meta title">
+                          <input maxLength={191} value={seoDraft.metaTitle || ''} onChange={(event) => updateSeoDraft('metaTitle', event.target.value)} />
+                        </Field>
+                        <Field label="Meta description">
+                          <textarea maxLength={191} value={seoDraft.metaDescription || ''} onChange={(event) => updateSeoDraft('metaDescription', event.target.value)} />
+                        </Field>
+                        <Field label="Focus keyword">
+                          <input maxLength={191} value={seoDraft.focusKeyword || ''} onChange={(event) => updateSeoDraft('focusKeyword', event.target.value)} />
+                        </Field>
+                        <Field label="Related keywords" help="Comma-separated; no volume or difficulty is implied.">
+                          <input
+                            value={(seoDraft.secondaryKeywords || []).join(', ')}
+                            onChange={(event) => updateSeoDraft('secondaryKeywords', event.target.value.split(',').map((keyword) => keyword.trim()).filter(Boolean).slice(0, 8))}
+                          />
+                        </Field>
+                        <Field label="Search intent">
+                          <input maxLength={191} value={seoDraft.searchIntent || ''} onChange={(event) => updateSeoDraft('searchIntent', event.target.value)} />
+                        </Field>
+                      </section>
+
+                      <section className={styles.seoGroup}>
+                        <h4>Social media</h4>
+                        <Field label="Open Graph title">
+                          <input maxLength={191} value={seoDraft.ogTitle || ''} onChange={(event) => updateSeoDraft('ogTitle', event.target.value)} />
+                        </Field>
+                        <Field label="Open Graph description">
+                          <textarea maxLength={191} value={seoDraft.ogDescription || ''} onChange={(event) => updateSeoDraft('ogDescription', event.target.value)} />
+                        </Field>
+                        <Field label="Open Graph image URL">
+                          <input maxLength={191} value={seoDraft.ogImage || ''} onChange={(event) => updateSeoDraft('ogImage', event.target.value || null)} />
+                        </Field>
+                        <Field label="X/Twitter title">
+                          <input maxLength={191} value={seoDraft.twitterTitle || ''} onChange={(event) => updateSeoDraft('twitterTitle', event.target.value)} />
+                        </Field>
+                        <Field label="X/Twitter description">
+                          <textarea maxLength={191} value={seoDraft.twitterDescription || ''} onChange={(event) => updateSeoDraft('twitterDescription', event.target.value)} />
+                        </Field>
+                        <Field label="X/Twitter image URL">
+                          <input maxLength={191} value={seoDraft.twitterImage || ''} onChange={(event) => updateSeoDraft('twitterImage', event.target.value || null)} />
+                        </Field>
+                      </section>
+
+                      <section className={styles.seoGroup}>
+                        <h4>Advanced SEO</h4>
+                        <Field label="Canonical URL">
+                          <input maxLength={191} value={seoDraft.canonicalUrl || ''} onChange={(event) => updateSeoDraft('canonicalUrl', event.target.value || null)} />
+                        </Field>
+                        <Field label="Indexing">
+                          <select value={seoDraft.robotsIndex || 'INDEX'} onChange={(event) => updateSeoDraft('robotsIndex', event.target.value)}>
+                            <option value="INDEX">Index</option>
+                            <option value="NOINDEX">No index</option>
+                          </select>
+                        </Field>
+                        <Field label="Link following">
+                          <select value={seoDraft.robotsFollow || 'FOLLOW'} onChange={(event) => updateSeoDraft('robotsFollow', event.target.value)}>
+                            <option value="FOLLOW">Follow</option>
+                            <option value="NOFOLLOW">No follow</option>
+                          </select>
+                        </Field>
+                      </section>
+
+                      <section className={styles.seoGroup}>
+                        <h4>Structured data</h4>
+                        <Field label="Schema type">
+                          <input value="Product" readOnly />
+                        </Field>
+                        <Field label="Product JSON-LD" help="Core catalog facts are kept in sync with the product page.">
+                          <textarea className={styles.schemaEditor} value={schemaJsonText} onChange={(event) => setSchemaJsonText(event.target.value)} spellCheck={false} />
+                        </Field>
+                      </section>
+                    </div>
+
+                    {Array.isArray(seoDraft.improvementSuggestions) && seoDraft.improvementSuggestions.length > 0 && (
+                      <div className={styles.seoSuggestions}>
+                        <strong>Suggested improvements</strong>
+                        <ul>{seoDraft.improvementSuggestions.map((suggestion, index) => <li key={`${index}-${suggestion}`}>{suggestion}</li>)}</ul>
+                      </div>
+                    )}
+
+                    {!product?.id && !createdProductId && (
+                      <p className={styles.seoScoreHint}>Save the product first. The next Save Product action will save this draft without publishing it.</p>
+                    )}
+                    <div className={styles.seoActions}>
+                      <button
+                        type="button"
+                        className={styles.seoButton}
+                        onClick={saveSeoDraft}
+                        disabled={seoBusy || saving || !seoDraft || !(product?.id || createdProductId)}
+                      >
+                        Save SEO Draft
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.seoPrimaryButton}
+                        onClick={applySeoDraft}
+                        disabled={seoBusy || saving || !seoDraft || !(product?.id || createdProductId)}
+                      >
+                        Apply Reviewed Draft
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                {seoMessage && <p className={styles.seoMessage} role="status">{seoMessage}</p>}
+              </section>
+            )}
           </div>
 
           {/* =================================================

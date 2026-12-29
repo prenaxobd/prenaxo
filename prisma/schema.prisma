@@ -1011,6 +1011,54 @@ model SiteSettings {
   @@map("sitesettings")
 }
 
+model AIIntegrationSettings {
+  id                    String   @id @default("default-ai-integration") @db.VarChar(191)
+
+  provider              String   @default("GEMINI") @db.VarChar(32)
+
+  modelId               String   @default("") @db.VarChar(191)
+
+  encryptedApiKey       String?  @db.Text
+
+  keyLastFour           String?  @db.VarChar(4)
+
+  featureSettings       Json?
+
+  connectionStatus      String   @default("NOT_CONFIGURED") @db.VarChar(32)
+
+  lastConnectionTestAt  DateTime?
+
+  lastConnectionError   String?  @db.Text
+
+  requestCount          Int      @default(0)
+
+  inputTokens           Int      @default(0)
+
+  outputTokens          Int      @default(0)
+
+  lastRequestAt         DateTime?
+
+  createdAt             DateTime @default(now())
+
+  updatedAt             DateTime @updatedAt
+
+  @@map("aiintegrationsettings")
+}
+
+model SearchConsoleIntegration {
+  id                    String   @id @default("google-search-console") @db.VarChar(191)
+  propertyUrl           String   @default("https://www.prenaxo.com/") @db.VarChar(191)
+  encryptedRefreshToken String?  @db.Text
+  grantedScope          String?  @db.VarChar(191)
+  connectionStatus      String   @default("NOT_CONFIGURED") @db.VarChar(32)
+  lastConnectionTestAt  DateTime?
+  lastConnectionError   String?  @db.Text
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@map("searchconsoleintegration")
+}
+
 /**
  * =========================================================
  * DELIVERY ZONE
@@ -1087,6 +1135,8 @@ model ProductSEO {
 
   secondaryKeywords Json?
 
+  searchIntent String?
+
   canonicalUrl String?
 
   robotsIndex SEOIndexStatus @default(INDEX)
@@ -1106,6 +1156,8 @@ model ProductSEO {
   schemaJson Json?
 
   seoScore Int @default(0)
+
+  aiDraft Json?
 
   createdAt DateTime @default(now())
 

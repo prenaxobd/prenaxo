@@ -1,8 +1,13 @@
 import { prisma } from '@/lib/prisma';
 
 import ProductForm from '@/components/admin/ProductForm';
+import { getUserPermissions, requireAdmin } from '@/lib/admin';
+
+export const dynamic = 'force-dynamic';
 
 export default async function NewProductPage() {
+  const admin = await requireAdmin();
+  const canEditSeo = (await getUserPermissions(admin.id)).has('seo.edit');
   const [categories, brands] =
     await Promise.all([
       prisma.category.findMany({
@@ -37,6 +42,7 @@ export default async function NewProductPage() {
       mode="create"
       categories={categories}
       brands={brands}
+      canEditSeo={canEditSeo}
     />
   );
 }

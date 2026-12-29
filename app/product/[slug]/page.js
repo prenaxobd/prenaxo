@@ -350,6 +350,32 @@ function ProductStructuredData({
       reviewSchema;
   }
 
+  const reviewedSchema = product.seo?.schemaJson;
+  if (
+    reviewedSchema &&
+    typeof reviewedSchema === 'object' &&
+    !Array.isArray(reviewedSchema) &&
+    reviewedSchema['@type'] === 'Product'
+  ) {
+    const catalogFields = new Set([
+      '@context',
+      '@type',
+      '@id',
+      'name',
+      'url',
+      'description',
+      'sku',
+      'image',
+      'brand',
+      'category',
+      'offers',
+      'aggregateRating',
+      'review',
+    ]);
+    for (const [key, value] of Object.entries(reviewedSchema)) {
+      if (!catalogFields.has(key)) schema[key] = value;
+    }
+  }
 
   return (
     <>

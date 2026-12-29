@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import ProductForm from '@/components/admin/ProductForm';
+import { getUserPermissions, requireAdmin } from '@/lib/admin';
 
 export default async function NewProductPage({
   searchParams,
@@ -8,6 +9,9 @@ export default async function NewProductPage({
 
   const editId =
     params?.edit || '';
+
+  const admin = await requireAdmin();
+  const canEditSeo = (await getUserPermissions(admin.id)).has('seo.edit');
 
   const [categories, brands, product] =
     await Promise.all([
@@ -61,6 +65,7 @@ export default async function NewProductPage({
               },
               variants: { include: { attributeValues: true } },
               attributeValues: true,
+              seo: true,
             },
           })
         : null,
@@ -141,6 +146,14 @@ export default async function NewProductPage({
               regularPrice: variant.regularPrice == null ? null : Number(variant.regularPrice),
               salePrice: variant.salePrice == null ? null : Number(variant.salePrice),
             })),
+
+          seo: canEditSeo && product.seo
+            ? {
+                ...product.seo,
+                createdAt: product.seo.createdAt.toISOString(),
+                updatedAt: product.seo.updatedAt.toISOString(),
+              }
+            : null,
         }
       : null;
 
@@ -159,6 +172,7 @@ export default async function NewProductPage({
         categories
       }
       brands={brands}
+      canEditSeo={canEditSeo}
     />
   );
 }
