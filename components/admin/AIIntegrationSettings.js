@@ -42,6 +42,15 @@ function statusLabel(status) {
   return 'Not connected';
 }
 
+function getErrorMessage(data, fallback) {
+  const message = data.error || fallback;
+  if (!Number.isInteger(data.providerStatus)) return message;
+  const details = data.providerError === undefined
+    ? ''
+    : `: ${JSON.stringify(data.providerError)}`;
+  return `${message} (Google HTTP ${data.providerStatus}${details})`;
+}
+
 export default function AIIntegrationSettings({ canEdit }) {
   const apiKeyInput = useRef(null);
   const [settings, setSettings] = useState(initialState);
@@ -60,7 +69,7 @@ export default function AIIntegrationSettings({ canEdit }) {
           cache: 'no-store',
         });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Unable to load AI settings.');
+        if (!response.ok) throw new Error(getErrorMessage(data, 'Unable to load AI settings.'));
         if (!active) return;
         setSettings(data);
         setModelId(data.modelId || '');
@@ -72,7 +81,10 @@ export default function AIIntegrationSettings({ canEdit }) {
           const modelsData = await modelsResponse.json();
           if (!active) return;
           if (!modelsResponse.ok) {
-            setMessage({ type: 'error', text: modelsData.error || 'Unable to load supported models.' });
+            setMessage({
+              type: 'error',
+              text: getErrorMessage(modelsData, 'Unable to load supported models.'),
+            });
           } else {
             setModels(modelsData.models);
             if (!modelsData.models.some(model => model.id === data.modelId)) {
@@ -100,7 +112,9 @@ export default function AIIntegrationSettings({ canEdit }) {
       },
     });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'The request could not be completed.');
+    if (!response.ok) {
+      throw new Error(getErrorMessage(data, 'The request could not be completed.'));
+    }
     return data;
   }
 
